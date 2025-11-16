@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sanabotté Lingerie – Boutique en ligne</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Sanabotté Lingerie – Lingerie féminine élégante à la Riviera Palmeraie, Abidjan." />
+
+  <!--
+  MINI-NOTICE CONFIGURATION (à lire AVANT utilisation)
+
+  1) Crée ta Google Sheet :
+     - Onglet "Produits"
+     - Ligne 1 : ID,Nom,Prix,Description,Categorie,Images,VideoURL,Tailles,Couleurs,Stock,Visible,CreatedAt,UpdatedAt
+
+  2) Crée ton Apps Script :
+     - Dans Google Sheets : Extensions -> Apps Script
+     - Colle le fichier Code.gs fourni par ChatGPT
+     - Modifie dans Code.gs : const API_TOKEN = 'change-me-long-secret';
+     - Déploie : Déployer -> Déployer en tant qu'application Web
+       * Accès : "Tout le monde" (ou "Toute personne disposant du lien")
+       * Copie l'URL finale (qui se termine par /exec)
+
+  3) Dans ce fichier index.html :
+     - Descends dans le <script> jusqu'à l'objet CONFIG
+     - Remplace :
+         APPS_SCRIPT_URL : "https://script.google.com/macros/s/AKfycbyiu4nItnEKesme76iiHW7FhFlJ1_HXeUxN6s1LEzAzZoJ9IL_PSZ58mpGBsgos9uo_/exec"
+         API_TOKEN       : "sanabotte-secret-2025"
+       en mettant la VRAIE URL de déploiement et le même token que dans Code.gs
+
+  4) Mets ce fichier index.html sur ton hébergement (000webhost / InfinityFree / LWS).
+     - Teste la boutique (lecture des produits)
+     - Teste le dashboard admin :
+         Login : ADMIN / SanabotteAdmin2025
+         Créer / Modifier / Supprimer un produit
+     - Teste le checkout WhatsApp du panier.
+
+  5) En cas d'erreur "Failed to fetch" :
+     - Vérifie APPS_SCRIPT_URL (bien /exec)
+     - Vérifie API_TOKEN identique entre index.html et Code.gs
+     - Vérifie que l'accès de l'app Web est bien public.
+  -->
+
+  <style>
+    :root{
+      --sb-bg:#fff7fa;
+      --sb-bg-alt:#fde7f0;
+      --sb-primary:#e11d48;/* rose/rouge */
+      --sb-primary-soft:#fecdd3;
+      --sb-primary-dark:#9f1239;
+      --sb-accent:#111827;
+      --sb-text:#111827;
+      --sb-muted:#6b7280;
+      --sb-border:#f3d0db;
+      --sb-success:#16a34a;
+      --sb-danger:#b91c1c;
+      --sb-radius-lg:1.25rem;
+      --sb-radius-md:0.75rem;
+      --sb-shadow-soft:0 10px 25px rgba(148,27,74,.18);
+      --sb-transition:all .18s ease-out;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;}
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      background:var(--sb-bg);
+      color:var(--sb-text);
+      line-height:1.5;
+    }
+    img{max-width:100%;display:block;}
+    a{text-decoration:none;color:inherit;}
+    button,input,select,textarea{font:inherit;}
+    button{cursor:pointer;border:none;background:none;}
+    :focus-visible{
+      outline:2px solid var(--sb-primary);
+      outline-offset:2px;
+    }
+
+    /* Layout */
+    .container{width:100%;max-width:1120px;margin:0 auto;padding:0 1rem;}
+    header{
+      position:sticky;top:0;z-index:50;
+      background:rgba(255,247,250,.96);
+      backdrop-filter:blur(12px);
+      border-bottom:1px solid rgba(248,187,208,.8);
+    }
+    .header-inner{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:.65rem 0;
+      gap:.75rem;
+    }
+    .brand{
+      display:flex;align-items:center;gap:.5rem;
+      font-weight:700;font-size:1.05rem;
+    }
+    .brand-logo{
+      width:32px;height:32px;border-radius:999px;
+      background:radial-gradient(circle at 30% 20%,#f9a8d4,#db2777);
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;font-size:.8rem;
+      box-shadow:0 6px 14px rgba(219,39,119,.45);
+    }
+    nav{
+      display:flex;align-items:center;gap:.5rem;
+      flex:1;
+    }
+    .nav-filters{
+      display:none;
+    }
+    .nav-actions{
+      display:flex;align-items:center;gap:.5rem;
+    }
+    .chip{
+      padding:.25rem .7rem;border-radius:999px;
+      border:1px solid transparent;
+      background:rgba(255,255,255,.9);
+      font-size:.78rem;white-space:nowrap;
+      transition:var(--sb-transition);
+    }
+    .chip--primary{
+      border-color:var(--sb-primary-soft);
+      background:var(--sb-primary);
+      color:#fff;
+      box-shadow:var(--sb-shadow-soft);
+    }
+    .chip:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.05);}
+    .btn{
+      border-radius:999px;
+      padding:.35rem .9rem;
+      font-size:.8rem;
+      border:1px solid transparent;
+      background:var(--sb-primary);
+      color:#fff;
+      display:inline-flex;align-items:center;gap:.4rem;
+      transition:var(--sb-transition);
+      box-shadow:0 8px 18px rgba(225,29,72,.3);
+    }
+    .btn--outline{
+      background:transparent;
+      color:var(--sb-primary-dark);
+      border-color:var(--sb-primary-soft);
+      box-shadow:none;
+    }
+    .btn:hover{transform:translateY(-1px);box-shadow:var(--sb-shadow-soft);background:var(--sb-primary-dark);}
+    .btn--outline:hover{background:var(--sb-primary-soft);}
+    .btn[disabled]{opacity:.6;cursor:not-allowed;box-shadow:none;transform:none;}
+
+    .icon{
+      width:1rem;height:1rem;display:inline-block;
+    }
+
+    .cart-button{
+      position:relative;
+    }
+    .cart-badge{
+      position:absolute;
+      top:-4px;right:-4px;
+      min-width:16px;height:16px;
+      border-radius:999px;
+      background:var(--sb-primary);
+      color:#fff;
+      font-size:.65rem;
+      display:flex;align-items:center;justify-content:center;
+    }
+
+    .search-box{
+      flex:1;display:flex;align-items:center;gap:.25rem;
+      padding:.25rem .5rem;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid rgba(248,187,208,.9);
+    }
+    .search-box input{
+      border:none;outline:none;width:100%;font-size:.8rem;background:transparent;
+    }
+    .search-icon{
+      width:16px;height:16px;border-radius:999px;
+      border:1px solid rgba(248,187,208,.9);
+      display:flex;align-items:center;justify-content:center;
+      font-size:.7rem;color:var(--sb-muted);
+    }
+
+    main{padding:1rem 0 3rem;}
+
+    /* Hero */
+    .hero{
+      padding:1rem 0 1.25rem;
+      display:grid;grid-template-columns:1fr;gap:1rem;
+    }
+    .hero-text h1{
+      font-size:1.55rem;line-height:1.2;margin-bottom:.4rem;
+    }
+    .hero-text p{
+      font-size:.9rem;color:var(--sb-muted);margin-bottom:.7rem;
+    }
+    .hero-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem;font-size:.7rem;}
+    .hero-actions{display:flex;flex-wrap:wrap;gap:.5rem;}
+    .hero-media{
+      border-radius:var(--sb-radius-lg);
+      background:radial-gradient(circle at 20% 0%,#fee2e2,#fecaca,#fecdd3);
+      padding:.75rem;
+      display:flex;align-items:flex-end;justify-content:space-between;
+      box-shadow:var(--sb-shadow-soft);
+    }
+    .hero-media-primary{
+      flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem;
+      color:#fff;
+    }
+    .hero-media-primary h2{
+      font-size:1rem;
+    }
+    .hero-media-chip{
+      font-size:.7rem;opacity:.9;
+    }
+    .hero-media-fig{
+      width:40%;max-width:150px;align-self:flex-end;
+    }
+
+    /* Products */
+    #boutique{padding-top:1.25rem;}
+    .section-header{
+      display:flex;align-items:flex-end;justify-content:space-between;
+      margin-bottom:.75rem;gap:.5rem;flex-wrap:wrap;
+    }
+    .section-header h2{
+      font-size:1.1rem;
+    }
+    .section-sub{
+      font-size:.78rem;color:var(--sb-muted);
+    }
+    .product-grid{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:.75rem;
+    }
+    @media(min-width:640px){
+      .hero{grid-template-columns:1.2fr .9fr;align-items:center;}
+      nav .nav-filters{display:flex;flex-wrap:wrap;gap:.3rem;margin-left:.5rem;}
+      .product-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+    }
+    @media(min-width:960px){
+      .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+    }
+    .product-card{
+      background:#fff;border-radius:var(--sb-radius-md);
+      box-shadow:0 8px 18px rgba(0,0,0,.04);
+      overflow:hidden;border:1px solid rgba(248,187,208,.5);
+      display:flex;flex-direction:column;
+      transition:var(--sb-transition);
+      position:relative;
+    }
+    .product-card:hover{transform:translateY(-3px);box-shadow:var(--sb-shadow-soft);}
+    .product-media{
+      position:relative;aspect-ratio:3/4;overflow:hidden;background:#fdf2f8;
+    }
+    .product-media img{
+      width:100%;height:100%;object-fit:cover;transition:transform .3s ease-out;
+    }
+    .product-card:hover .product-media img{transform:scale(1.03);}
+    .product-badges{
+      position:absolute;top:.4rem;left:.4rem;
+      display:flex;flex-wrap:wrap;gap:.25rem;
+      z-index:2;
+    }
+    .badge{
+      padding:.2rem .45rem;border-radius:999px;
+      font-size:.65rem;
+      background:rgba(17,24,39,.85);
+      color:#fff;
+    }
+    .badge--promo{background:rgba(220,38,38,.95);}
+    .badge--new{background:rgba(59,130,246,.95);}
+    .product-body{
+      padding:.45rem .55rem .6rem;
+      display:flex;flex-direction:column;gap:.25rem;
+      font-size:.8rem;
+    }
+    .product-title{
+      font-weight:600;min-height:2.1em;
+    }
+    .product-price{
+      display:flex;align-items:center;gap:.35rem;font-weight:600;
+    }
+    .product-price-old{
+      font-size:.7rem;color:var(--sb-muted);text-decoration:line-through;
+    }
+    .product-meta{
+      font-size:.7rem;color:var(--sb-muted);
+    }
+    .product-actions{
+      margin-top:.35rem;
+      display:flex;align-items:center;justify-content:space-between;gap:.35rem;
+    }
+    .btn-sm{
+      padding:.25rem .55rem;font-size:.72rem;
+      border-radius:999px;
+    }
+
+    .skeleton{
+      background:linear-gradient(90deg,#fee2e2,#fef2f2,#fee2e2);
+      background-size:200% 100%;
+      animation:skeleton 1.2s infinite;
+    }
+    @keyframes skeleton{
+      0%{background-position:200% 0;}
+      100%{background-position:-200% 0;}
+    }
+
+    .pagination{
+      margin-top:.75rem;
+      display:flex;justify-content:center;gap:.25rem;font-size:.75rem;
+    }
+    .pagination button{
+      padding:.2rem .5rem;border-radius:999px;
+      border:1px solid rgba(248,187,208,.9);
+      background:#fff;
+    }
+    .pagination button.active{
+      background:var(--sb-primary);color:#fff;border-color:transparent;
+    }
+
+    /* Product Modal */
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(15,23,42,.5);
+      display:none;align-items:center;justify-content:center;
+      z-index:60;
+    }
+    .modal-backdrop.active{display:flex;}
+    .modal{
+      background:#fff;border-radius:var(--sb-radius-lg);
+      width:100%;max-width:720px;max-height:90vh;overflow:auto;
+      box-shadow:0 25px 60px rgba(0,0,0,.25);
+      padding:.8rem;
+    }
+    .modal-header{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:.5rem;margin-bottom:.5rem;
+    }
+    .modal-title{font-size:1rem;font-weight:600;}
+    .modal-close{
+      width:28px;height:28px;border-radius:999px;
+      border:1px solid var(--sb-border);background:#fff;
+      display:flex;align-items:center;justify-content:center;
+      font-size:.85rem;color:var(--sb-muted);
+    }
+    .modal-body{
+      display:grid;grid-template-columns:1fr;gap:.75rem;font-size:.85rem;
+    }
+    @media(min-width:768px){
+      .modal-body{grid-template-columns:1.05fr 1fr;}
+    }
+    .gallery-main{
+      aspect-ratio:3/4;border-radius:var(--sb-radius-md);
+      overflow:hidden;background:#fdf2f8;
+    }
+    .gallery-main img,.gallery-main video{
+      width:100%;height:100%;object-fit:cover;
+    }
+    .gallery-thumbs{
+      display:flex;gap:.3rem;margin-top:.35rem;
+      overflow-x:auto;padding-bottom:.2rem;
+    }
+    .gallery-thumbs img{
+      width:56px;height:56px;border-radius:.5rem;
+      object-fit:cover;border:2px solid transparent;cursor:pointer;
+    }
+    .gallery-thumbs img.active{border-color:var(--sb-primary);}
+    .product-detail-price{
+      font-size:1rem;font-weight:600;margin-bottom:.35rem;
+      display:flex;align-items:center;gap:.35rem;
+    }
+    .product-detail-meta{
+      font-size:.75rem;color:var(--sb-muted);margin-bottom:.4rem;
+    }
+    .product-detail-selectors{
+      display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0;
+    }
+    .field{
+      display:flex;flex-direction:column;gap:.15rem;font-size:.8rem;margin-bottom:.4rem;
+    }
+    .field label{font-weight:500;}
+    .field input,.field textarea,.field select{
+      border-radius:.6rem;border:1px solid rgba(248,187,208,.9);
+      padding:.3rem .5rem;font-size:.8rem;background:#fff;
+    }
+    .field textarea{resize:vertical;min-height:60px;}
+    .qty-input{
+      display:flex;align-items:center;gap:.25rem;
+    }
+    .qty-input button{
+      width:24px;height:24px;border-radius:999px;
+      border:1px solid rgba(248,187,208,.9);background:#fff;
+    }
+    .qty-input input{
+      width:40px;text-align:center;
+    }
+    .pill-group{
+      display:flex;flex-wrap:wrap;gap:.25rem;
+    }
+    .pill{
+      padding:.15rem .5rem;border-radius:999px;
+      border:1px solid rgba(248,187,208,.9);
+      font-size:.75rem;cursor:pointer;
+    }
+    .pill.active{
+      background:var(--sb-primary);color:#fff;border-color:transparent;
+    }
+    .product-detail-actions{
+      display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem;
+    }
+
+    /* Cart Drawer */
+    #cartDrawer{
+      position:fixed;top:0;right:0;height:100%;width:100%;max-width:360px;
+      background:#fff;box-shadow:-12px 0 30px rgba(0,0,0,.25);
+      transform:translateX(100%);transition:transform .24s ease-out;
+      z-index:70;display:flex;flex-direction:column;
+    }
+    #cartDrawer.open{transform:translateX(0);}
+    .cart-header{
+      padding:.8rem;border-bottom:1px solid rgba(248,187,208,.9);
+      display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+    }
+    .cart-body{
+      flex:1;overflow:auto;padding:.6rem .8rem;font-size:.8rem;
+    }
+    .cart-item{
+      display:flex;gap:.5rem;margin-bottom:.6rem;
+      border-bottom:1px dashed rgba(248,187,208,.7);padding-bottom:.5rem;
+    }
+    .cart-item img{
+      width:60px;height:76px;border-radius:.5rem;object-fit:cover;
+    }
+    .cart-item-info{flex:1;}
+    .cart-item-title{font-weight:600;}
+    .cart-item-meta{font-size:.7rem;color:var(--sb-muted);margin:.15rem 0;}
+    .cart-item-footer{
+      display:flex;align-items:center;justify-content:space-between;
+      gap:.35rem;font-size:.75rem;
+    }
+    .cart-footer{
+      border-top:1px solid rgba(248,187,208,.9);
+      padding:.6rem .8rem;
+    }
+    .cart-total-row{
+      display:flex;align-items:center;justify-content:space-between;
+      font-size:.85rem;margin-bottom:.35rem;
+    }
+    .cart-empty{
+      text-align:center;color:var(--sb-muted);font-size:.8rem;padding-top:.75rem;
+    }
+    .cart-form{margin-top:.5rem;}
+    .cart-form .field{margin-bottom:.35rem;}
+
+    /* About / Contact */
+    #contact{padding-top:1.5rem;}
+    .contact-grid{
+      display:grid;grid-template-columns:1fr;gap:1rem;
+    }
+    @media(min-width:768px){
+      .contact-grid{grid-template-columns:1.1fr .9fr;}
+    }
+    .card{
+      background:#fff;border-radius:var(--sb-radius-lg);
+      padding:.9rem;border:1px solid rgba(248,187,208,.9);
+      box-shadow:0 10px 24px rgba(0,0,0,.05);
+      font-size:.85rem;
+    }
+    .card h3{font-size:.95rem;margin-bottom:.35rem;}
+    .card p{margin-bottom:.35rem;}
+    .social-links{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem;font-size:.8rem;}
+    .social-chip{
+      border-radius:999px;background:var(--sb-accent);color:#fff;
+      padding:.25rem .6rem;display:inline-flex;align-items:center;gap:.25rem;
+      font-size:.75rem;
+    }
+    .map-embed{
+      border-radius:var(--sb-radius-md);overflow:hidden;
+      border:1px solid rgba(248,187,208,.9);
+    }
+
+    /* Admin */
+    #adminSection{padding-top:1.75rem;}
+    .admin-banner{
+      font-size:.78rem;color:var(--sb-muted);margin-bottom:.5rem;
+      display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;
+    }
+    .admin-login{
+      max-width:420px;
+    }
+    .admin-panel{
+      display:none;margin-top:.75rem;
+    }
+    .admin-toolbar{
+      display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.6rem;
+      font-size:.8rem;
+    }
+    .admin-layout{
+      display:grid;grid-template-columns:1fr;gap:.75rem;
+    }
+    @media(min-width:900px){
+      .admin-layout{grid-template-columns:1.15fr .85fr;}
+    }
+    .table-wrapper{
+      max-height:340px;overflow:auto;border-radius:.75rem;border:1px solid rgba(248,187,208,.9);
+      background:#fff;
+    }
+    table{width:100%;border-collapse:collapse;font-size:.8rem;}
+    thead{position:sticky;top:0;background:#fef2f2;}
+    th,td{padding:.3rem .4rem;border-bottom:1px solid rgba(248,187,208,.5);text-align:left;}
+    th{font-weight:600;font-size:.75rem;white-space:nowrap;}
+    tr:hover{background:#fff7fb;}
+    .tag{
+      display:inline-flex;align-items:center;gap:.2rem;
+      padding:.1rem .45rem;border-radius:999px;
+      font-size:.65rem;border:1px solid rgba(248,187,208,.9);
+    }
+    .tag--green{
+      border-color:rgba(34,197,94,.35);color:#166534;background:rgba(22,163,74,.06);
+    }
+    .tag--red{
+      border-color:rgba(220,38,38,.35);color:#b91c1c;background:rgba(248,113,113,.08);
+    }
+
+    /* Footer */
+    footer{
+      border-top:1px solid rgba(248,187,208,.8);
+      padding:1rem 0 1.4rem;
+      font-size:.8rem;
+      background:#fff;
+    }
+    .footer-grid{
+      display:grid;grid-template-columns:1fr;gap:.6rem;
+    }
+    @media(min-width:768px){
+      .footer-grid{grid-template-columns:1.1fr .9fr;}
+    }
+    .footer-links{
+      display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.25rem;
+    }
+    .footer-links a{
+      padding:.15rem .45rem;border-radius:999px;
+      border:1px solid rgba(248,187,208,.9);
+    }
+
+    /* Toast */
+    #toast{
+      position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);
+      background:#111827;color:#f9fafb;
+      padding:.4rem .8rem;border-radius:999px;
+      font-size:.78rem;display:none;z-index:80;
+      box-shadow:0 12px 30px rgba(0,0,0,.35);
+      max-width:90%;text-align:center;
+    }
+    #toast.success{background:#065f46;}
+    #toast.error{background:#b91c1c;}
+
+    .status-dot{
+      width:6px;height:6px;border-radius:999px;
+      background:#16a34a;display:inline-block;
+    }
+    .status-dot.offline{background:#b91c1c;}
+
+    .badge-status{
+      border-radius:999px;border:1px dashed rgba(148,163,184,.8);
+      padding:.12rem .4rem;font-size:.68rem;color:var(--sb-muted);
+      display:inline-flex;align-items:center;gap:.2rem;
+    }
+
+    .sr-only{
+      position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <div class="brand" aria-label="Sanabotté Lingerie">
+        <div class="brand-logo" aria-hidden="true">SL</div>
+        <div>
+          <div>Sanabotté Lingerie</div>
+          <div style="font-size:.7rem;color:var(--sb-muted);">Riviera Palmeraie · Abidjan</div>
+        </div>
+      </div>
+      <nav aria-label="Filtrer les produits">
+        <div class="nav-filters" id="navCategories">
+          <!-- Boutons de catégories dynamiques -->
+        </div>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn--outline" type="button" id="whatsAppHeaderBtn" aria-label="Contacter sur WhatsApp">
+          <span>WhatsApp</span>
+        </button>
+        <button class="cart-button" type="button" id="cartOpenBtn" aria-label="Ouvrir le panier">
+          <span class="icon" aria-hidden="true">🛒</span>
+          <span class="cart-badge" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+    <div class="container" style="padding-bottom:.4rem;">
+      <div class="search-box" role="search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" id="searchInput" placeholder="Rechercher un modèle (nom, description)..." aria-label="Rechercher un produit" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="container hero" id="accueil">
+      <div class="hero-text">
+        <h1>Votre secret de charme, révélé avec douceur.</h1>
+        <p>
+          Lingerie féminine, ensembles, bodys, nuisettes et maillots de bain sélectionnés avec soin,
+          à la Riviera Palmeraie feu de Quick Market – Abidjan.
+        </p>
+        <div class="hero-tags">
+          <span class="badge">Nouveautés chaque semaine</span>
+          <span class="badge">Essayage & conseil en boutique</span>
+          <span class="badge">Livraison Abidjan & intérieur</span>
+        </div>
+        <div class="hero-actions">
+          <button class="btn" type="button" onclick="document.getElementById('boutique').scrollIntoView({behavior:'smooth'})">
+            Découvrir la boutique
+          </button>
+          <button class="btn btn--outline" type="button" id="heroWhatsAppBtn">
+            Nous écrire sur WhatsApp
+          </button>
+        </div>
+      </div>
+      <div class="hero-media" aria-hidden="true">
+        <div class="hero-media-primary">
+          <div class="hero-media-chip">Sanabotté Lingerie · Depuis Abidjan</div>
+          <h2>Des dessous qui célèbrent votre féminité.</h2>
+          <p style="font-size:.8rem;opacity:.9;">
+            De la dentelle délicate aux ensembles du quotidien, trouvez la pièce qui vous ressemble.
+          </p>
+          <div style="display:flex;align-items:center;gap:.4rem;font-size:.75rem;margin-top:auto;">
+            <span class="status-dot"></span><span>En ligne & en boutique</span>
+          </div>
+        </div>
+        <div class="hero-media-fig">
+          <div style="width:100%;height:100%;border-radius:1.3rem;overflow:hidden;position:relative;background:linear-gradient(135deg,#f9a8d4,#db2777);">
+            <div style="position:absolute;inset:10%;border-radius:1rem;background:radial-gradient(circle at 0 0,#fee2e2,#f97316);mix-blend-mode:screen;opacity:.4;"></div>
+            <div style="position:absolute;bottom:10%;left:10%;right:10%;font-size:.7rem;color:#fff;">
+              Collections lingerie · Homewear · Maillots
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container" id="boutique" aria-label="Boutique Sanabotté Lingerie">
+      <div class="section-header">
+        <div>
+          <h2>Boutique</h2>
+          <div class="section-sub">
+            Lingerie, ensembles, bodys, nuisettes, maillots de bain et plus encore.
+          </div>
+        </div>
+        <button class="btn btn--outline btn-sm" type="button" id="refreshBtn">
+          Rafraîchir depuis Sheets
+        </button>
+      </div>
+      <div id="productsGrid" class="product-grid" aria-live="polite">
+        <!-- Cartes produits -->
+      </div>
+      <div class="pagination" id="productsPagination" aria-label="Pagination des produits"></div>
+    </section>
+
+    <!-- Product modal -->
+    <div class="modal-backdrop" id="productModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title" id="productModalTitle">Détail produit</div>
+          <button class="modal-close" type="button" id="productModalCloseBtn" aria-label="Fermer la fiche produit">✕</button>
+        </div>
+        <div class="modal-body">
+          <div>
+            <div class="gallery-main" id="galleryMain"></div>
+            <div class="gallery-thumbs" id="galleryThumbs"></div>
+          </div>
+          <div id="productDetailPanel">
+            <!-- Rempli en JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cart drawer -->
+    <aside id="cartDrawer" aria-label="Panier" aria-hidden="true">
+      <div class="cart-header">
+        <div>
+          <strong>Panier</strong>
+          <div style="font-size:.7rem;color:var(--sb-muted);" id="cartHeaderSubtitle">Vos sélections Sanabotté</div>
+        </div>
+        <button class="modal-close" type="button" id="cartCloseBtn" aria-label="Fermer le panier">✕</button>
+      </div>
+      <div class="cart-body">
+        <div id="cartItems"></div>
+      </div>
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Total</span>
+          <strong><span id="cartTotal">0</span> FCFA</strong>
+        </div>
+        <form id="cartClientForm" class="cart-form" autocomplete="on" novalidate>
+          <!-- Honeypot anti-bot -->
+          <input type="text" name="website" id="cartHoneypot" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <div class="field">
+            <label for="clientName">Nom complet *</label>
+            <input id="clientName" name="clientName" required placeholder="Ex : Marie Koné" />
+          </div>
+          <div class="field">
+            <label for="clientPhone">Téléphone (WhatsApp) *</label>
+            <input id="clientPhone" name="clientPhone" required placeholder="+2250576130995" />
+          </div>
+          <div class="field">
+            <label for="clientAddress">Adresse de livraison *</label>
+            <textarea id="clientAddress" name="clientAddress" required placeholder="Quartier, commune, indications..."></textarea>
+          </div>
+          <button class="btn" style="width:100%;justify-content:center;margin-top:.25rem;" type="submit" id="checkoutBtn">
+            Terminer la commande sur WhatsApp
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Contact / About -->
+    <section class="container" id="contact">
+      <div class="section-header">
+        <div>
+          <h2>À propos & Contact</h2>
+          <div class="section-sub">Sanabotté Lingerie · Riviera Palmeraie feu de Quick Market, Abidjan.</div>
+        </div>
+        <button class="btn btn--outline btn-sm" type="button" id="contactWhatsAppBtn">
+          Nous écrire sur WhatsApp
+        </button>
+      </div>
+      <div class="contact-grid">
+        <article class="card">
+          <h3>Notre philosophie</h3>
+          <p>
+            "Chez Sanabotté Lingerie, nous croyons que la lingerie est bien plus qu'un vêtement.
+            C'est un rituel, une invitation à embrasser sa féminité. En boutique ou en ligne,
+            notre équipe est là pour vous accompagner dans le choix de votre 'secret de charme'."
+          </p>
+          <p>
+            <strong>Adresse :</strong><br />
+            Riviera palmeraie, feu de Quick Market<br />
+            Abidjan, Côte d'Ivoire
+          </p>
+          <p>
+            <strong>Contact :</strong><br />
+            WhatsApp : <a href="https://wa.me/2250576130995" target="_blank" rel="noopener">+225 05 76 13 09 95</a><br />
+            Email : <a href="mailto:sanabotte.lingerie@gmail.com">sanabotte.lingerie@gmail.com</a>
+          </p>
+          <div class="social-links" aria-label="Réseaux sociaux de Sanabotté Lingerie">
+            <a class="social-chip" href="https://www.instagram.com/sanabotte_lingerie" target="_blank" rel="noopener">
+              <span>📸</span><span>Instagram</span>
+            </a>
+            <a class="social-chip" href="https://www.facebook.com/sanabotte.lingerie" target="_blank" rel="noopener">
+              <span>📘</span><span>Facebook</span>
+            </a>
+            <a class="social-chip" href="https://sanabotte.com" target="_blank" rel="noopener">
+              <span>🌐</span><span>sanabotte.com</span>
+            </a>
+          </div>
+        </article>
+        <article class="card">
+          <h3>Nous trouver</h3>
+          <p style="margin-bottom:.5rem;">
+            Visitez notre boutique physique pour un accompagnement personnalisé, essayages et conseils morphologie.
+          </p>
+          <div class="map-embed" aria-label="Carte vers Sanabotté Lingerie">
+            <iframe id="mapIframe" title="Localisation Sanabotté Lingerie"
+                    src=""
+                    width="100%" height="240" style="border:0;" loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section class="container" id="adminSection">
+      <div class="section-header">
+        <div>
+          <h2>Dashboard Admin</h2>
+          <div class="section-sub">Gestion du catalogue connecté à Google Sheets.</div>
+        </div>
+        <span class="badge-status" id="apiStatusBadge">
+          <span class="status-dot"></span> API Sheets : en attente
+        </span>
+      </div>
+      <p class="admin-banner">
+        <span class="icon" aria-hidden="true">🔐</span>
+        <span>Accès réservé. Authentification simple côté client (pour démo). Pour une mise en production, prévoir une vraie authentification serveur.</span>
+      </p>
+
+      <!-- Login -->
+      <div class="card admin-login" id="adminLoginCard">
+        <form id="adminLoginForm" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="adminUser">Identifiant</label>
+            <input id="adminUser" name="adminUser" required placeholder="ADMIN" />
+          </div>
+          <div class="field">
+            <label for="adminPass">Mot de passe</label>
+            <input id="adminPass" name="adminPass" type="password" required placeholder="Mot de passe admin" />
+          </div>
+          <button class="btn" type="submit" style="margin-top:.35rem;">Connexion</button>
+        </form>
+      </div>
+
+      <!-- Panel -->
+      <div class="admin-panel" id="adminPanel">
+        <div class="admin-toolbar">
+          <button class="btn btn--outline btn-sm" type="button" id="adminNewBtn">Nouveau produit</button>
+          <button class="btn btn--outline btn-sm" type="button" id="adminRefreshBtn">Rafraîchir depuis Sheets</button>
+          <button class="btn btn--outline btn-sm" type="button" id="adminExportJsonBtn">Exporter JSON</button>
+          <button class="btn btn--outline btn-sm" type="button" id="adminExportCsvBtn">Exporter CSV</button>
+          <button class="btn btn--outline btn-sm" type="button" id="adminLogoutBtn">Se déconnecter</button>
+        </div>
+        <div class="admin-layout">
+          <div>
+            <div class="field">
+              <label for="adminSearch">Rechercher dans les produits</label>
+              <input id="adminSearch" placeholder="Nom, catégorie..." />
+            </div>
+            <div class="table-wrapper" aria-label="Liste des produits (admin)">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nom</th>
+                    <th>Catégorie</th>
+                    <th>Prix</th>
+                    <th>Stock</th>
+                    <th>Visible</th>
+                  </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                  <!-- lignes -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-size:.9rem;margin-bottom:.4rem;">Fiche produit</h3>
+            <form id="productForm" autocomplete="off" novalidate>
+              <input type="hidden" id="prodId" />
+              <!-- Honeypot -->
+              <input type="text" name="website" id="adminHoneypot" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div class="field">
+                <label for="prodNom">Nom *</label>
+                <input id="prodNom" required />
+              </div>
+              <div class="field">
+                <label for="prodPrix">Prix (FCFA) *</label>
+                <input id="prodPrix" type="number" min="0" step="1" required />
+              </div>
+              <div class="field">
+                <label for="prodDescription">Description *</label>
+                <textarea id="prodDescription" required></textarea>
+              </div>
+              <div class="field">
+                <label for="prodCategorie">Catégorie *</label>
+                <input id="prodCategorie" required placeholder="Ex : Ensemble, Body, Nuisette..." />
+              </div>
+              <div class="field">
+                <label for="prodImages">Images (URLs séparées par des virgules) *</label>
+                <textarea id="prodImages" required placeholder="https://... , https://..."></textarea>
+              </div>
+              <div class="field">
+                <label for="prodVideo">VideoURL (option)</label>
+                <input id="prodVideo" placeholder="https://..." />
+              </div>
+              <div class="field">
+                <label for="prodTailles">Tailles (séparées par des virgules)</label>
+                <input id="prodTailles" placeholder="S,M,L,XL" />
+              </div>
+              <div class="field">
+                <label for="prodCouleurs">Couleurs (séparées par des virgules)</label>
+                <input id="prodCouleurs" placeholder="Rouge,Noir,Blanc" />
+              </div>
+              <div class="field">
+                <label for="prodStock">Stock (option)</label>
+                <input id="prodStock" type="number" min="0" step="1" />
+              </div>
+              <div class="field" style="flex-direction:row;align-items:center;gap:.4rem;">
+                <input id="prodVisible" type="checkbox" checked />
+                <label for="prodVisible">Visible dans la boutique</label>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.35rem;">
+                <button class="btn btn-sm" type="submit" id="prodSaveBtn">Enregistrer (Créer/Mettre à jour)</button>
+                <button class="btn btn--outline btn-sm" type="button" id="prodDeleteBtn">Supprimer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <div class="footer-links">
+          <a href="#accueil">Accueil</a>
+          <a href="#boutique">Boutique</a>
+          <a href="#contact">Contact</a>
+          <a href="#admin" id="adminLink">Admin</a>
+        </div>
+        <div style="font-size:.75rem;color:var(--sb-muted);">
+          © <span id="yearSpan"></span> Sanabotté Lingerie – Collecte minimale de données (nom, téléphone, adresse) uniquement pour la gestion de vos commandes via WhatsApp.
+        </div>
+      </div>
+      <div style="text-align:left;">
+        <div style="font-size:.75rem;color:var(--sb-muted);margin-bottom:.25rem;">
+          En utilisant ce site, vous acceptez que vos informations de commande soient transmises via WhatsApp à Sanabotté Lingerie.
+        </div>
+        <div class="social-links">
+          <a class="social-chip" href="https://www.instagram.com/sanabotte_lingerie" target="_blank" rel="noopener">
+            <span>📸</span><span>Instagram</span>
+          </a>
+          <a class="social-chip" href="https://www.facebook.com/sanabotte.lingerie" target="_blank" rel="noopener">
+            <span>📘</span><span>Facebook</span>
+          </a>
+          <button class="social-chip" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+            <span>⬆️</span><span>Retour en haut</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ==== CONFIG GLOBAL =======================================================
+    const CONFIG={
+      WHATSAPP_NUMBER:"+2250576130995",
+      APPS_SCRIPT_URL:"https://script.google.com/macros/s/AKfycbyiu4nItnEKesme76iiHW7FhFlJ1_HXeUxN6s1LEzAzZoJ9IL_PSZ58mpGBsgos9uo_/exec", 
+      API_TOKEN:"sanabotte-secret-2025",          
+      ADMIN_USERNAME:"ADMIN",
+      ADMIN_PASSWORD:"SanabotteAdmin2025",
+      MAP_IFRAME_SRC:"https://www.google.com/maps?q=Riviera%20palmeraie%20feu%20de%20Quick%20market%20Abidjan&output=embed",
+      CACHE_TTL_MS:5*60*1000
+    };
+    const LS_KEYS={CART:"sb.cart",CACHE:"sb.cache.products",SESSION:"sb.session"};
+    const state={products:[],filteredProducts:[],cart:[],adminLogged:false,currentPage:1,perPage:12,offline:false,pendingProductId:null,lastApiStatus:"en attente"};
+
+    // ==== UTILITAIRES ========================================================
+    function showToast(msg,type="info"){
+      const el=document.getElementById("toast");
+      if(!el)return;
+      el.textContent=msg;
+      el.className="";
+      el.classList.add(type==="success"?"success":type==="error"?"error":"");
+      el.style.display="block";
+      setTimeout(()=>{el.style.display="none";},3000);
+    }
+    function formatPrice(v){
+      const n=Number(v||0);
+      return n.toLocaleString("fr-FR",{maximumFractionDigits:0});
+    }
+    function parseCsvList(str){
+      if(!str)return[];
+      return String(str).split(",").map(s=>s.trim()).filter(Boolean);
+    }
+    function isValidUrl(str){
+      if(!str)return false;
+      try{new URL(str);return true;}catch(e){return false;}
+    }
+    function debounce(fn,delay){
+      let t;return (...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),delay);}
+    }
+    function setApiStatus(text,ok=true){
+      const badge=document.getElementById("apiStatusBadge");
+      if(!badge)return;
+      badge.innerHTML=`<span class="status-dot ${ok?"":"offline"}"></span> API Sheets : ${text}`;
+      state.lastApiStatus=text;
+    }
+    function getNowIso(){return new Date().toISOString();}
+    function isNewProduct(createdAt){
+      if(!createdAt)return false;
+      const d=new Date(createdAt);
+      if(isNaN(d.getTime()))return false;
+      const diff=Date.now()-d.getTime();
+      return diff<=14*24*60*60*1000;
+    }
+
+    // ==== LOCAL STORAGE (CACHE & PANIER) =====================================
+    function loadCache(){
+      try{
+        const raw=localStorage.getItem(LS_KEYS.CACHE);
+        if(!raw)return null;
+        const data=JSON.parse(raw);
+        if(!data||!Array.isArray(data.products))return null;
+        if(Date.now()-(data.timestamp||0)>CONFIG.CACHE_TTL_MS)return null;
+        return data;
+      }catch(e){return null;}
+    }
+    function saveCache(products){
+      try{
+        localStorage.setItem(LS_KEYS.CACHE,JSON.stringify({products,timestamp:Date.now()}));
+      }catch(e){}
+    }
+    function clearCache(){
+      localStorage.removeItem(LS_KEYS.CACHE);
+    }
+
+    function loadCart(){
+      try{
+        const raw=localStorage.getItem(LS_KEYS.CART);
+        if(!raw)return[];
+        const cart=JSON.parse(raw);
+        return Array.isArray(cart)?cart:[];
+      }catch(e){return[];}
+    }
+    function saveCart(){
+      try{localStorage.setItem(LS_KEYS.CART,JSON.stringify(state.cart));}catch(e){}
+    }
+    function updateCartCount(){
+      const el=document.getElementById("cartCount");
+      const count=state.cart.reduce((s,it)=>s+Number(it.qty||0),0);
+      if(el)el.textContent=count;
+    }
+    function openCart(){
+      const drawer=document.getElementById("cartDrawer");
+      if(drawer){
+        drawer.classList.add("open");
+        drawer.setAttribute("aria-hidden","false");
+      }
+    }
+    function closeCart(){
+      const drawer=document.getElementById("cartDrawer");
+      if(drawer){
+        drawer.classList.remove("open");
+        drawer.setAttribute("aria-hidden","true");
+      }
+    }
+
+    // ==== API GOOGLE APPS SCRIPT ============================================
+    async function apiGetProducts(opts={}){
+      const params=new URLSearchParams({action:"list",token:CONFIG.API_TOKEN});
+      if(opts.admin)params.append("admin","true");else params.append("public","true");
+      const url=CONFIG.APPS_SCRIPT_URL+"?"+params.toString();
+      const res=await fetch(url,{method:"GET"});
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      return res.json();
+    }
+
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    // NOUVELLE VERSION DE apiPost AVEC MEILLEURE GESTION D'ERREURS
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    async function apiPost(action,payload){
+      const url=CONFIG.APPS_SCRIPT_URL;
+      const body=Object.assign({action,token:CONFIG.API_TOKEN},payload||{});
+
+      const res=await fetch(url,{
+        method:"POST",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify(body)
+      });
+
+      const text=await res.text();
+      let data={};
+      try{
+        data=JSON.parse(text);
+      }catch(e){
+        data={raw:text};
+      }
+
+      if(!res.ok){
+        const msg=data && data.error ? data.error : ("HTTP "+res.status);
+        throw new Error(msg);
+      }
+      if(data && data.error){
+        throw new Error(data.error);
+      }
+      return data;
+    }
+    // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+    async function loadProducts(initial=false,adminView=false){
+      const grid=document.getElementById("productsGrid");
+      const pagination=document.getElementById("productsPagination");
+      if(initial && grid){
+        grid.innerHTML="";
+        for(let i=0;i<6;i++){
+          const div=document.createElement("div");
+          div.className="product-card";
+          div.innerHTML=`<div class="product-media skeleton"></div>
+                         <div class="product-body">
+                           <div class="skeleton" style="height:14px;width:70%;border-radius:6px;"></div>
+                           <div class="skeleton" style="height:12px;width:40%;border-radius:6px;margin-top:6px;"></div>
+                         </div>`;
+          grid.appendChild(div);
+        }
+        if(pagination)pagination.innerHTML="";
+      }
+      try{
+        const useCache=loadCache();
+        let products;
+        if(useCache && !adminView){
+          products=useCache.products;
+          setApiStatus("cache local",true);
+        }else{
+          const list=await apiGetProducts({admin:adminView});
+          products=Array.isArray(list)?list:[];
+          if(!adminView)saveCache(products);
+          setApiStatus("en ligne",true);
+          state.offline=false;
+        }
+        state.products=products;
+        applyFiltersAndRender();
+        if(state.pendingProductId){
+          const p=state.products.find(x=>x.ID===state.pendingProductId);
+          if(p)openProductModal(p);
+          state.pendingProductId=null;
+        }
+      }catch(e){
+        console.error(e);
+        if(!initial){
+          showToast("Impossible de joindre Google Sheets. Cache utilisé s'il existe.","error");
+        }
+        const cache=loadCache();
+        if(cache){
+          state.products=cache.products;
+          applyFiltersAndRender();
+          setApiStatus("hors-ligne (cache)",false);
+          state.offline=true;
+        }else{
+          state.products=[];
+          applyFiltersAndRender();
+          setApiStatus("erreur API",false);
+        }
+      }
+    }
+
+    // ==== PRODUITS & UI BOUTIQUE ============================================
+    function applyFiltersAndRender(){
+      const searchValue=(document.getElementById("searchInput")?.value||"").toLowerCase();
+      const activeCategory=document.querySelector(".nav-filters .chip--primary")?.dataset?.cat||"";
+      let list=[...state.products];
+      if(!activeCategory||activeCategory==="__all"){ }
+      else list=list.filter(p=>(p.Categorie||"").toLowerCase()===activeCategory.toLowerCase());
+
+      if(searchValue){
+        list=list.filter(p=>{
+          const text=((p.Nom||"")+" "+(p.Description||"")).toLowerCase();
+          return text.includes(searchValue);
+        });
+      }
+      state.filteredProducts=list;
+      state.currentPage=1;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderCategories(){
+      const nav=document.getElementById("navCategories");
+      if(!nav)return;
+      const cats=new Set();
+      state.products.forEach(p=>{
+        const c=(p.Categorie||"").trim();
+        if(c)cats.add(c);
+      });
+      const current=document.querySelector(".nav-filters .chip--primary")?.dataset?.cat||"__all";
+      nav.innerHTML="";
+      const btnAll=document.createElement("button");
+      btnAll.type="button";
+      btnAll.textContent="Tout";
+      btnAll.className="chip"+(current==="__all"?" chip--primary":"");
+      btnAll.dataset.cat="__all";
+      btnAll.addEventListener("click",()=>{setCategoryFilter("__all");});
+      nav.appendChild(btnAll);
+      cats.forEach(c=>{
+        const btn=document.createElement("button");
+        btn.type="button";
+        btn.textContent=c;
+        btn.className="chip"+(current===c?" chip--primary":"");
+        btn.dataset.cat=c;
+        btn.addEventListener("click",()=>{setCategoryFilter(c);});
+        nav.appendChild(btn);
+      });
+    }
+    function setCategoryFilter(cat){
+      document.querySelectorAll("#navCategories .chip").forEach(btn=>{
+        btn.classList.toggle("chip--primary",btn.dataset.cat===cat);
+      });
+      applyFiltersAndRender();
+    }
+
+    function getPaginatedProducts(){
+      const list=state.filteredProducts;
+      const total=list.length;
+      const perPage=state.perPage;
+      const maxPage=Math.max(1,Math.ceil(total/perPage));
+      if(state.currentPage>maxPage)state.currentPage=maxPage;
+      const start=(state.currentPage-1)*perPage;
+      const end=start+perPage;
+      return{items:list.slice(start,end),total,maxPage};
+    }
+
+    function renderProducts(){
+      const grid=document.getElementById("productsGrid");
+      const pagination=document.getElementById("productsPagination");
+      if(!grid||!pagination)return;
+      grid.innerHTML="";
+      const {items,total,maxPage}=getPaginatedProducts();
+      if(!items.length){
+        grid.innerHTML='<p style="font-size:.8rem;color:var(--sb-muted);grid-column:1/-1;">Aucun produit trouvé pour ces critères.</p>';
+        pagination.innerHTML="";
+        return;
+      }
+      items.forEach(p=>{
+        const card=document.createElement("article");
+        card.className="product-card";
+        const images=parseCsvList(p.Images);
+        const imgSrc=images.find(isValidUrl)||"";
+        const hasOldPrice=p.OldPrice && Number(p.OldPrice)>Number(p.Prix||0);
+        const isNew=isNewProduct(p.CreatedAt);
+        card.innerHTML=`
+          <div class="product-media">
+            ${imgSrc?`<img src="${imgSrc}" alt="${(p.Nom||'Lingerie Sanabotté').replace(/"/g,'&quot;')}" loading="lazy">`:`<div class="skeleton" style="width:100%;height:100%;"></div>`}
+            <div class="product-badges">
+              ${hasOldPrice?'<span class="badge badge--promo">Promo</span>':""}
+              ${isNew?'<span class="badge badge--new">Nouveau</span>':""}
+            </div>
+          </div>
+          <div class="product-body">
+            <div class="product-title">${p.Nom||"Modèle Sanabotté"}</div>
+            <div class="product-price">
+              <span>${formatPrice(p.Prix)} FCFA</span>
+              ${hasOldPrice?`<span class="product-price-old">${formatPrice(p.OldPrice)} FCFA</span>`:""}
+            </div>
+            <div class="product-meta">
+              ${(p.Categorie||"Lingerie")} · ${p.Tailles||""}
+            </div>
+            <div class="product-actions">
+              <button class="btn btn-sm" type="button">Voir</button>
+              <button class="btn btn--outline btn-sm" type="button">Ajouter</button>
+            </div>
+          </div>`;
+        const [btnView,btnAdd]=card.querySelectorAll(".product-actions button");
+        btnView.addEventListener("click",()=>openProductModal(p));
+        btnAdd.addEventListener("click",()=>addToCartQuick(p));
+        grid.appendChild(card);
+      });
+      pagination.innerHTML="";
+      if(maxPage>1){
+        for(let i=1;i<=maxPage;i++){
+          const btn=document.createElement("button");
+          btn.type="button";
+          btn.textContent=i;
+          if(i===state.currentPage)btn.classList.add("active");
+          btn.addEventListener("click",()=>{state.currentPage=i;renderProducts();});
+          pagination.appendChild(btn);
+        }
+      }
+    }
+
+    // ==== MODALE PRODUIT =====================================================
+    function openProductModal(product){
+      const backdrop=document.getElementById("productModalBackdrop");
+      const panel=document.getElementById("productDetailPanel");
+      const galleryMain=document.getElementById("galleryMain");
+      const galleryThumbs=document.getElementById("galleryThumbs");
+      if(!backdrop||!panel||!galleryMain||!galleryThumbs)return;
+      // Galerie
+      const images=parseCsvList(product.Images).filter(isValidUrl);
+      const hasVideo=product.VideoURL && isValidUrl(product.VideoURL);
+      let currentMediaIndex=0;
+      function renderMain(){
+        if(hasVideo && currentMediaIndex===0){
+          galleryMain.innerHTML=`<video controls playsinline>
+              <source src="${product.VideoURL}" type="video/mp4">
+              Votre navigateur ne supporte pas la vidéo HTML5.
+            </video>`;
+        }else{
+          const imageIndex=hasVideo?(currentMediaIndex-1):currentMediaIndex;
+          const src=images[imageIndex]||"";
+          galleryMain.innerHTML=src?`<img src="${src}" alt="${(product.Nom||'Lingerie Sanabotté').replace(/"/g,'&quot;')}" loading="lazy">`:`<div class="skeleton" style="width:100%;height:100%;"></div>`;
+        }
+      }
+      function renderThumbs(){
+        galleryThumbs.innerHTML="";
+        const medias=[];
+        if(hasVideo)medias.push({type:"video",src:product.VideoURL});
+        images.forEach(src=>medias.push({type:"image",src}));
+        medias.forEach((m,idx)=>{
+          const img=document.createElement("img");
+          img.src=(m.type==="image"?m.src:m.src);
+          img.alt=m.type==="image"?"Aperçu du modèle":"Vidéo du modèle";
+          img.loading="lazy";
+          img.classList.toggle("active",idx===currentMediaIndex);
+          img.addEventListener("click",()=>{currentMediaIndex=idx;renderMain();renderThumbs();});
+          galleryThumbs.appendChild(img);
+        });
+      }
+      renderMain();renderThumbs();
+
+      // Détails
+      const sizes=parseCsvList(product.Tailles);
+      const colors=parseCsvList(product.Couleurs);
+      const stockText=product.Stock!=="" && product.Stock!=null ? `${product.Stock} en stock` : "Stock limité";
+      const hasOldPrice=product.OldPrice && Number(product.OldPrice)>Number(product.Prix||0);
+
+      panel.innerHTML="";
+      const title=document.getElementById("productModalTitle");
+      if(title)title.textContent=product.Nom||"Modèle Sanabotté";
+
+      const detail=document.createElement("div");
+      detail.innerHTML=`
+        <div class="product-detail-price">
+          <span>${formatPrice(product.Prix)} FCFA</span>
+          ${hasOldPrice?`<span class="product-price-old">${formatPrice(product.OldPrice)} FCFA</span>`:""}
+        </div>
+        <div class="product-detail-meta">
+          ${(product.Categorie||"Lingerie")} · ${sizes.join(", ")||"Tailles variables"}
+          <br><span>${stockText}</span>
+        </div>
+        <p style="margin-bottom:.4rem;">${product.Description||""}</p>
+        <div class="product-detail-selectors">
+          <div class="field" style="min-width:120px;">
+            <label>Taille</label>
+            <div class="pill-group" id="detailSizes"></div>
+          </div>
+          <div class="field" style="min-width:120px;">
+            <label>Couleur</label>
+            <div class="pill-group" id="detailColors"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Quantité</label>
+          <div class="qty-input">
+            <button type="button" aria-label="Diminuer la quantité" id="qtyMinusBtn">-</button>
+            <input type="number" id="qtyInput" value="1" min="1" />
+            <button type="button" aria-label="Augmenter la quantité" id="qtyPlusBtn">+</button>
+          </div>
+        </div>
+        <div class="product-detail-actions">
+          <button class="btn" type="button" id="addToCartBtn">Ajouter au panier</button>
+          <button class="btn btn--outline" type="button" id="shareProductBtn">Partager</button>
+        </div>
+      `;
+      panel.appendChild(detail);
+
+      const sizeContainer=panel.querySelector("#detailSizes");
+      const colorContainer=panel.querySelector("#detailColors");
+      let selectedSize=sizes[0]||"";
+      let selectedColor=colors[0]||"";
+      if(sizeContainer){
+        sizes.forEach(s=>{
+          const pill=document.createElement("button");
+          pill.type="button";
+          pill.className="pill"+(s===selectedSize?" active":"");
+          pill.textContent=s;
+          pill.addEventListener("click",()=>{
+            selectedSize=s;
+            sizeContainer.querySelectorAll(".pill").forEach(el=>el.classList.toggle("active",el.textContent===s));
+          });
+          sizeContainer.appendChild(pill);
+        });
+      }
+      if(colorContainer){
+        colors.forEach(c=>{
+          const pill=document.createElement("button");
+          pill.type="button";
+          pill.className="pill"+(c===selectedColor?" active":"");
+          pill.textContent=c;
+          pill.addEventListener("click",()=>{
+            selectedColor=c;
+            colorContainer.querySelectorAll(".pill").forEach(el=>el.classList.toggle("active",el.textContent===c));
+          });
+          colorContainer.appendChild(pill);
+        });
+      }
+      const qtyInput=panel.querySelector("#qtyInput");
+      panel.querySelector("#qtyMinusBtn")?.addEventListener("click",()=>{
+        const v=Math.max(1,Number(qtyInput.value||1)-1);qtyInput.value=v;
+      });
+      panel.querySelector("#qtyPlusBtn")?.addEventListener("click",()=>{
+        const v=Math.max(1,Number(qtyInput.value||1)+1);qtyInput.value=v;
+      });
+      panel.querySelector("#addToCartBtn")?.addEventListener("click",()=>{
+        const qty=Math.max(1,Number(qtyInput.value||1));
+        addToCart(product,{size:selectedSize,color:selectedColor,qty});
+        showToast("Ajouté au panier","success");
+        openCart();
+      });
+      panel.querySelector("#shareProductBtn")?.addEventListener("click",()=>{
+        const url=window.location.origin+window.location.pathname+"#prd="+encodeURIComponent(product.ID);
+        if(navigator.clipboard){
+          navigator.clipboard.writeText(url).then(()=>showToast("Lien produit copié.","success"));
+        }else{
+          prompt("Copiez ce lien :",url);
+        }
+      });
+
+      backdrop.classList.add("active");
+      document.body.style.overflow="hidden";
+    }
+
+    function closeProductModal(){
+      const backdrop=document.getElementById("productModalBackdrop");
+      if(backdrop){
+        backdrop.classList.remove("active");
+        document.body.style.overflow="";
+      }
+    }
+
+    // ==== PANIER LOGIQUE =====================================================
+    function addToCartQuick(product){
+      addToCart(product,{size:"",color:"",qty:1});
+      showToast("Ajouté au panier","success");
+      updateCart();
+    }
+    function addToCart(product,{size,color,qty}){
+      const key=product.ID+"|"+(size||"")+"|"+(color||"");
+      const existing=state.cart.find(it=>it.key===key);
+      if(existing){
+        existing.qty+=qty;
+      }else{
+        const images=parseCsvList(product.Images);
+        const img=images.find(isValidUrl)||"";
+        state.cart.push({
+          key,
+          id:product.ID,
+          name:product.Nom||"Modèle Sanabotté",
+          price:Number(product.Prix||0),
+          size:size||"",
+          color:color||"",
+          qty,
+          img
+        });
+      }
+      saveCart();updateCartCount();updateCart();
+    }
+    function updateCart(){
+      const container=document.getElementById("cartItems");
+      const totalEl=document.getElementById("cartTotal");
+      const subtitle=document.getElementById("cartHeaderSubtitle");
+      if(!container||!totalEl)return;
+      container.innerHTML="";
+      if(!state.cart.length){
+        container.innerHTML='<div class="cart-empty">Votre panier est vide pour le moment.</div>';
+        totalEl.textContent="0";
+        if(subtitle)subtitle.textContent="Aucun article sélectionné.";
+        return;
+      }
+      let total=0;
+      state.cart.forEach(item=>{
+        total+=item.price*item.qty;
+        const div=document.createElement("div");
+        div.className="cart-item";
+        div.innerHTML=`
+          ${item.img?`<img src="${item.img}" alt="${(item.name||'Lingerie Sanabotté').replace(/"/g,'&quot;')}" loading="lazy">`:""}
+          <div class="cart-item-info">
+            <div class="cart-item-title">${item.name}</div>
+            <div class="cart-item-meta">
+              ${item.size?`Taille : ${item.size} · `:""}${item.color?`Couleur : ${item.color}`:""}
+            </div>
+            <div class="cart-item-footer">
+              <div>
+                ${formatPrice(item.price)} FCFA<br>
+                <span style="font-size:.7rem;color:var(--sb-muted);">Qté : ${item.qty}</span>
+              </div>
+              <button type="button" aria-label="Supprimer cet article">Retirer</button>
+            </div>
+          </div>`;
+        div.querySelector("button").addEventListener("click",()=>{
+          state.cart=state.cart.filter(it=>it.key!==item.key);
+          saveCart();updateCartCount();updateCart();
+        });
+        container.appendChild(div);
+      });
+      totalEl.textContent=formatPrice(total);
+      if(subtitle)subtitle.textContent=state.cart.length+" article(s) sélectionné(s).";
+    }
+
+    function validatePhone(phone){
+      const re=/^(?:\+225)?0?\d{8,}$/;
+      return re.test(phone.trim());
+    }
+
+    function buildWhatsAppMessage(client){
+      const lines=[];
+      lines.push("Nouvelle commande Sanabotté Lingerie");
+      lines.push("Client : "+client.name);
+      lines.push("Tél : "+client.phone);
+      lines.push("Adresse : "+client.address);
+      lines.push("");
+      lines.push("Articles :");
+      state.cart.forEach(item=>{
+        const optParts=[];
+        if(item.size)optParts.push(item.size);
+        if(item.color)optParts.push(item.color);
+        const opt=optParts.length?` (${optParts.join("/")})`:"";
+        lines.push(`- ${item.name} x${item.qty}${opt} — ${formatPrice(item.price)} FCFA`);
+      });
+      const total=state.cart.reduce((s,it)=>s+it.price*it.qty,0);
+      lines.push("");
+      lines.push("Total : "+formatPrice(total)+" FCFA");
+      return lines.join("\n");
+    }
+
+    function handleCheckout(e){
+      e.preventDefault();
+      const hp=document.getElementById("cartHoneypot");
+      if(hp && hp.value.trim()){
+        showToast("Erreur de validation du formulaire.","error");
+        return;
+      }
+      if(!state.cart.length){
+        showToast("Votre panier est vide.","error");
+        return;
+      }
+      const name=document.getElementById("clientName").value.trim();
+      const phone=document.getElementById("clientPhone").value.trim();
+      const address=document.getElementById("clientAddress").value.trim();
+      if(!name||!phone||!address){
+        showToast("Merci de remplir tous les champs obligatoires.","error");
+        return;
+      }
+      if(!validatePhone(phone)){
+        showToast("Numéro de téléphone invalide (format Côte d'Ivoire).","error");
+        return;
+      }
+      const msg=buildWhatsAppMessage({name,phone,address});
+      const encoded=encodeURIComponent(msg);
+      const whatsNum=CONFIG.WHATSAPP_NUMBER.replace("+","");
+      const waUrl="https://wa.me/"+whatsNum+"?text="+encoded;
+      window.open(waUrl,"_blank");
+    }
+
+    // ==== ADMIN AUTH & UI ====================================================
+    function isAdminLogged(){
+      try{
+        return sessionStorage.getItem(LS_KEYS.SESSION)==="admin";
+      }catch(e){return false;}
+    }
+    function setAdminLogged(v){
+      try{
+        if(v)sessionStorage.setItem(LS_KEYS.SESSION,"admin");
+        else sessionStorage.removeItem(LS_KEYS.SESSION);
+      }catch(e){}
+      state.adminLogged=v;
+      const loginCard=document.getElementById("adminLoginCard");
+      const panel=document.getElementById("adminPanel");
+      if(loginCard)loginCard.style.display=v?"none":"block";
+      if(panel)panel.style.display=v?"block":"none";
+    }
+
+    function handleAdminLogin(e){
+      e.preventDefault();
+      const u=document.getElementById("adminUser").value.trim();
+      const p=document.getElementById("adminPass").value;
+      if(u===CONFIG.ADMIN_USERNAME && p===CONFIG.ADMIN_PASSWORD){
+        setAdminLogged(true);
+        showToast("Connecté au dashboard.","success");
+        loadProducts(false,true);
+      }else{
+        showToast("Identifiants incorrects.","error");
+      }
+    }
+    function handleAdminLogout(){
+      setAdminLogged(false);
+      showToast("Déconnecté.","info");
+    }
+
+    function renderAdminTable(){
+      const tbody=document.getElementById("adminTableBody");
+      if(!tbody)return;
+      const q=(document.getElementById("adminSearch")?.value||"").toLowerCase();
+      let list=[...state.products];
+      if(q){
+        list=list.filter(p=>((p.Nom||"")+" "+(p.Categorie||"")).toLowerCase().includes(q));
+      }
+      tbody.innerHTML="";
+      list.forEach(p=>{
+        const tr=document.createElement("tr");
+        tr.innerHTML=`
+          <td>${p.ID||""}</td>
+          <td>${p.Nom||""}</td>
+          <td>${p.Categorie||""}</td>
+          <td>${formatPrice(p.Prix)}</td>
+          <td>${p.Stock||""}</td>
+          <td>${(String(p.Visible).toLowerCase()==="true")?'<span class="tag tag--green">Oui</span>':'<span class="tag tag--red">Non</span>'}</td>`;
+        tr.addEventListener("click",()=>fillProductForm(p));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function fillProductForm(p){
+      document.getElementById("prodId").value=p.ID||"";
+      document.getElementById("prodNom").value=p.Nom||"";
+      document.getElementById("prodPrix").value=p.Prix||"";
+      document.getElementById("prodDescription").value=p.Description||"";
+      document.getElementById("prodCategorie").value=p.Categorie||"";
+      document.getElementById("prodImages").value=p.Images||"";
+      document.getElementById("prodVideo").value=p.VideoURL||"";
+      document.getElementById("prodTailles").value=p.Tailles||"";
+      document.getElementById("prodCouleurs").value=p.Couleurs||"";
+      document.getElementById("prodStock").value=p.Stock||"";
+      document.getElementById("prodVisible").checked=String(p.Visible).toLowerCase()==="true";
+    }
+    function clearProductForm(){
+      document.getElementById("productForm").reset();
+      document.getElementById("prodId").value="";
+      document.getElementById("prodVisible").checked=true;
+    }
+
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    // NOUVELLE VERSION DE handleProductSave AVEC MESSAGE D'ERREUR CLAIR
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    async function handleProductSave(e){
+      e.preventDefault();
+      const hp=document.getElementById("adminHoneypot");
+      if(hp && hp.value.trim()){
+        showToast("Erreur de validation.","error");return;
+      }
+      const id=document.getElementById("prodId").value.trim();
+      const nom=document.getElementById("prodNom").value.trim();
+      const prix=parseFloat(document.getElementById("prodPrix").value);
+      const description=document.getElementById("prodDescription").value.trim();
+      const categorie=document.getElementById("prodCategorie").value.trim();
+      const images=document.getElementById("prodImages").value.trim();
+      const video=document.getElementById("prodVideo").value.trim();
+      const tailles=document.getElementById("prodTailles").value.trim();
+      const couleurs=document.getElementById("prodCouleurs").value.trim();
+      const stockStr=document.getElementById("prodStock").value.trim();
+      const visible=document.getElementById("prodVisible").checked;
+      if(!nom||isNaN(prix)||!description||!categorie||!images){
+        showToast("Merci de remplir tous les champs obligatoires (Nom, Prix, Description, Catégorie, Images).","error");
+        return;
+      }
+      const nowIso=getNowIso();
+      let prod={
+        ID:id||"",
+        Nom:nom,
+        Prix:prix,
+        Description:description,
+        Categorie:categorie,
+        Images:images,
+        VideoURL:video,
+        Tailles:tailles,
+        Couleurs:couleurs,
+        Stock:stockStr,
+        Visible:visible
+      };
+      const btn=document.getElementById("prodSaveBtn");
+      if(btn)btn.disabled=true;
+      try{
+        let action="create";
+        if(!id){
+          const rand=Math.floor(1000+Math.random()*9000);
+          prod.ID="prd_"+Date.now()+"_"+rand;
+          prod.CreatedAt=nowIso;
+        }else{
+          action="update";
+        }
+        const payload={produit:prod,honeypot:""};
+        const data=await apiPost(action,payload);
+        clearCache();
+        showToast(action==="create"?"Produit créé.":"Produit mis à jour.","success");
+        await loadProducts(false,true);
+        renderAdminTable();
+        await loadProducts(false,false);
+      }catch(err){
+        console.error(err);
+        showToast("Erreur API : "+(err.message||"enregistrement impossible"),"error");
+        setApiStatus("erreur API",false);
+      }finally{
+        if(btn)btn.disabled=false;
+      }
+    }
+    // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    // NOUVELLE VERSION DE handleProductDelete AVEC MESSAGE D'ERREUR CLAIR
+    // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+    async function handleProductDelete(){
+      const id=document.getElementById("prodId").value.trim();
+      if(!id){showToast("Sélectionnez un produit à supprimer.","error");return;}
+      if(!confirm("Supprimer définitivement ce produit ?"))return;
+      const btn=document.getElementById("prodDeleteBtn");
+      if(btn)btn.disabled=true;
+      try{
+        const data=await apiPost("delete",{id,honeypot:""});
+        clearProductForm();
+        clearCache();
+        showToast("Produit supprimé.","success");
+        await loadProducts(false,true);
+        renderAdminTable();
+        await loadProducts(false,false);
+      }catch(err){
+        console.error(err);
+        showToast("Erreur API : "+(err.message||"suppression impossible"),"error");
+        setApiStatus("erreur API",false);
+      }finally{
+        if(btn)btn.disabled=false;
+      }
+    }
+    // <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+
+    function exportJson(){
+      const data=JSON.stringify(state.products,null,2);
+      const blob=new Blob([data],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;a.download="sanabotte-produits.json";a.click();
+      URL.revokeObjectURL(url);
+    }
+    function exportCsv(){
+      if(!state.products.length){
+        showToast("Aucun produit à exporter.","error");return;
+      }
+      const headers=["ID","Nom","Prix","Description","Categorie","Images","VideoURL","Tailles","Couleurs","Stock","Visible","CreatedAt","UpdatedAt"];
+      const rows=[headers.join(";")];
+      state.products.forEach(p=>{
+        const row=headers.map(h=>{
+          const val=p[h]??"";
+          const str=String(val).replace(/"/g,'""');
+          return `"${str}"`;
+        });
+        rows.push(row.join(";"));
+      });
+      const blob=new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8;"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;a.download="sanabotte-produits.csv";a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==== INIT & EVENTS ======================================================
+    function openWhatsAppChat(){
+      const num=CONFIG.WHATSAPP_NUMBER.replace("+","");
+      const url="https://wa.me/"+num;
+      window.open(url,"_blank");
+    }
+
+    function handleHashChange(){
+      const hash=window.location.hash;
+      if(hash==="#admin"){
+        document.getElementById("adminSection").scrollIntoView({behavior:"smooth"});
+        if(!isAdminLogged()){
+          // rien, login affiché
+        }else{
+          loadProducts(false,true);
+        }
+      }else if(hash.startsWith("#prd=")){
+        const id=decodeURIComponent(hash.substring(5));
+        const product=state.products.find(p=>p.ID===id);
+        if(product)openProductModal(product);
+        else state.pendingProductId=id;
+      }
+    }
+
+    function initDemoProductsIfEmpty(){
+      // Optionnel : demo locale si aucun produit n'est récupéré
+      if(state.products.length)return;
+      const now=getNowIso();
+      state.products=[
+        {
+          ID:"demo_ensemble_rose",
+          Nom:"Ensemble balconnet dentelle rose poudré",
+          Prix:18000,
+          OldPrice:22000,
+          Description:"Ensemble soutien-gorge balconnet et culotte taille haute en dentelle rose poudré, idéal pour sublimer la silhouette.",
+          Categorie:"Ensemble",
+          Images:"https://images.pexels.com/photos/7671166/pexels-photo-7671166.jpeg?auto=compress&w=600",
+          VideoURL:"",
+          Tailles:"S,M,L,XL",
+          Couleurs:"Rose poudré",
+          Stock:"12",
+          Visible:true,
+          CreatedAt:now,
+          UpdatedAt:now
+        },
+        {
+          ID:"demo_body_noir",
+          Nom:"Body sculptant noir dos nu",
+          Prix:21000,
+          Description:"Body sculptant noir, dos nu, maintien confortable et finition invisible sous les vêtements.",
+          Categorie:"Body",
+          Images:"https://images.pexels.com/photos/6311607/pexels-photo-6311607.jpeg?auto=compress&w=600",
+          VideoURL:"",
+          Tailles:"S,M,L",
+          Couleurs:"Noir",
+          Stock:"8",
+          Visible:true,
+          CreatedAt:now,
+          UpdatedAt:now
+        },
+        {
+          ID:"demo_nuisette",
+          Nom:"Nuisette satin bordeaux",
+          Prix:16000,
+          Description:"Nuisette satin fluide couleur bordeaux, fines bretelles réglables et détails dentelle.",
+          Categorie:"Nuisette",
+          Images:"https://images.pexels.com/photos/6311587/pexels-photo-6311587.jpeg?auto=compress&w=600",
+          VideoURL:"",
+          Tailles:"M,L,XL",
+          Couleurs:"Bordeaux",
+          Stock:"5",
+          Visible:true,
+          CreatedAt:now,
+          UpdatedAt:now
+        }
+      ];
+      saveCache(state.products);
+    }
+
+    function init(){
+      document.getElementById("yearSpan").textContent=new Date().getFullYear();
+      document.getElementById("mapIframe").src=CONFIG.MAP_IFRAME_SRC;
+      state.cart=loadCart();
+      updateCartCount();updateCart();
+
+      document.getElementById("cartOpenBtn").addEventListener("click",openCart);
+      document.getElementById("cartCloseBtn").addEventListener("click",closeCart);
+      document.getElementById("cartClientForm").addEventListener("submit",handleCheckout);
+
+      const searchInput=document.getElementById("searchInput");
+      if(searchInput){
+        searchInput.addEventListener("input",debounce(()=>applyFiltersAndRender(),200));
+      }
+      document.getElementById("refreshBtn").addEventListener("click",()=>{clearCache();loadProducts(false,false);});
+      document.getElementById("whatsAppHeaderBtn").addEventListener("click",openWhatsAppChat);
+      document.getElementById("heroWhatsAppBtn").addEventListener("click",openWhatsAppChat);
+      document.getElementById("contactWhatsAppBtn").addEventListener("click",openWhatsAppChat);
+
+      document.getElementById("productModalCloseBtn").addEventListener("click",closeProductModal);
+      document.getElementById("productModalBackdrop").addEventListener("click",e=>{
+        if(e.target.id==="productModalBackdrop")closeProductModal();
+      });
+
+      document.getElementById("cartDrawer").addEventListener("click",e=>{
+        if(e.target.id==="cartDrawer")closeCart();
+      });
+
+      document.getElementById("cartDrawer").addEventListener("keydown",e=>{
+        if(e.key==="Escape")closeCart();
+      });
+      document.getElementById("productModalBackdrop").addEventListener("keydown",e=>{
+        if(e.key==="Escape")closeProductModal();
+      });
+
+      document.getElementById("cartDrawer").addEventListener("wheel",e=>e.stopPropagation(),{passive:true});
+
+      document.getElementById("cartDrawer").setAttribute("aria-hidden","true");
+
+      // Admin
+      document.getElementById("adminLoginForm").addEventListener("submit",handleAdminLogin);
+      document.getElementById("adminLogoutBtn").addEventListener("click",handleAdminLogout);
+      document.getElementById("adminNewBtn").addEventListener("click",clearProductForm);
+      document.getElementById("productForm").addEventListener("submit",handleProductSave);
+      document.getElementById("prodDeleteBtn").addEventListener("click",handleProductDelete);
+      document.getElementById("adminRefreshBtn").addEventListener("click",()=>{clearCache();loadProducts(false,true).then(renderAdminTable);});
+      document.getElementById("adminExportJsonBtn").addEventListener("click",exportJson);
+      document.getElementById("adminExportCsvBtn").addEventListener("click",exportCsv);
+      document.getElementById("adminSearch").addEventListener("input",debounce(renderAdminTable,200));
+      document.getElementById("adminLink").addEventListener("click",()=>{location.hash="#admin";});
+
+      // Initial load
+      const cached=loadCache();
+      if(cached){
+        state.products=cached.products;
+        setApiStatus("cache local",true);
+        applyFiltersAndRender();
+      }else{
+        initDemoProductsIfEmpty();
+        applyFiltersAndRender();
+      }
+      loadProducts(true,false); // essaie de charger Sheets
+
+      if(isAdminLogged())setAdminLogged(true);
+
+      window.addEventListener("hashchange",handleHashChange);
+      handleHashChange();
+    }
+
+    document.addEventListener("DOMContentLoaded",init);
+  </script>
+</body>
+</html>
