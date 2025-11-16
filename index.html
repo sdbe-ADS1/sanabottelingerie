@@ -1867,16 +1867,17 @@
       document.getElementById("adminLink").addEventListener("click",()=>{location.hash="#admin";});
 
       // Initial load
-      const cached=loadCache();
-      if(cached){
-        state.products=cached.products;
-        setApiStatus("cache local",true);
-        applyFiltersAndRender();
-      }else{
-        initDemoProductsIfEmpty();
-        applyFiltersAndRender();
-      }
-      loadProducts(true,false); // essaie de charger Sheets
+      const cached = loadCache();
+if (cached) {
+  state.products = cached.products;
+  setApiStatus("cache local", true);
+  applyFiltersAndRender();
+} else {
+  // On n'injecte plus les produits démo au démarrage
+  // On laisse la liste vide, et loadProducts ira chercher sur Sheets
+  applyFiltersAndRender();
+}
+loadProducts(true,false); // va charger depuis Google Sheets
 
       if(isAdminLogged())setAdminLogged(true);
 
@@ -1888,3 +1889,4 @@
   </script>
 </body>
 </html>
+
